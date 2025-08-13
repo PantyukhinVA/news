@@ -1,0 +1,32 @@
+### Создать новость (требуется X-User-Id)
+POST http://localhost:8080/api/news
+Content-Type: application/json
+X-User-Id: 1
+
+{
+  "title": "New iPhone Released",
+  "content": "Apple has released a new iPhone model...",
+  "category": {
+    "id": 1
+  }
+}
+
+### Получить все новости с фильтрацией
+GET http://localhost:8080/api/news?page=0&size=10&categoryId=1&authorId=1&title=iPhone
+
+### Получить новость по ID (с комментариями)
+GET http://localhost:8080/api/news/1
+
+### Обновить новость (проверка прав через AOP)
+PUT http://localhost:8080/api/news/1
+Content-Type: application/json
+X-User-Id: 1
+
+{
+  "title": "Updated: New iPhone Released",
+  "content": "Updated content..."
+}
+
+### Удалить новость
+DELETE http://localhost:8080/api/news/1
+X-User-Id: 1

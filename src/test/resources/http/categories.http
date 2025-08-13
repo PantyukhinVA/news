@@ -1,0 +1,17 @@
+### Создать категорию
+POST http://localhost:8080/api/categories
+Content-Type: application/json
+
+{
+  "name": "Technology",
+  "description": "News about technology"
+}
+
+### Получить все категории
+GET http://localhost:8080/api/categories?page=0&size=10
+
+### Получить категорию по ID
+GET http://localhost:8080/api/categories/1
+
+### Удалить категорию
+DELETE http://localhost:8080/api/categories/1

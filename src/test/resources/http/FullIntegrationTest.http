@@ -1,0 +1,172 @@
+### Регистрация пользователя (неправильный пароль - ДОЛЖЕН ВЕРНУТЬ 400)
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "short",
+  "email": "test@example.com"
+}
+
+> {%
+    client.test("Error create user, incorrect password", function() {
+        client.assert(response.status === 400, "Response status should be 400");
+    });
+%}
+
+### Регистрация нового пользователя
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "TestPass123!",
+  "email": "testuser@example.com"
+}
+
+> {%
+    client.test("User created successfully", function() {
+        client.assert(response.status === 201, "Response status should be 201");
+        client.assert(response.body.hasOwnProperty("id"), "Response should have id");
+        client.global.set("ownerId", response.body.id);
+        client.global.set("ownerJwt", response.headers.valuesOf("Authorization")[0]);
+    });
+%}
+
+### 2. Создание категории (от имени владельца)
+POST http://localhost:8080/api/categories
+Content-Type: application/json
+Authorization: Bearer {{ownerJwt}}
+
+{
+  "name": "Technology",
+  "description": "Tech news"
+}
+
+> {%
+    client.test("Category created", function() {
+        client.assert(response.status === 201, "Response status should be 201");
+        client.global.set("categoryId", response.body.id);
+    });
+%}
+
+### 3. Создание новости (от имени владельца)
+POST http://localhost:8080/api/news
+Content-Type: application/json
+Authorization: Bearer {{ownerJwt}}
+
+{
+  "title": "New AI Breakthrough",
+  "content": "Scientists created new AI model...",
+  "category": {
+    "id": {{categoryId}}
+  }
+}
+
+> {%
+    client.test("News created", function() {
+        client.assert(response.status === 201, "Response status should be 201");
+        client.global.set("newsId", response.body.id);
+        client.assert(response.headers.valuesOf("Location")[0].endsWith("/api/news/" + response.body.id), "Should have Location header");
+    });
+%}
+
+### 4. Регистрация второго пользователя
+POST http://localhost:8080/api/users/register
+Content-Type: application/json
+
+{
+  "username": "anotheruser",
+  "password": "AnotherPass123!",
+  "email": "another@example.com"
+}
+
+> {%
+    client.test("Second user created", function() {
+        client.assert(response.status === 201, "Response status should be 201");
+        client.global.set("anotherUserId", response.body.id);
+        client.global.set("anotherUserJwt", response.headers.valuesOf("Authorization")[0]);
+    });
+%}
+
+### 5. Попытка изменения новости не-владельцем (должен сработать аспект)
+PUT http://localhost:8080/api/news/{{newsId}}
+Content-Type: application/json
+Authorization: Bearer {{anotherUserJwt}}
+
+{
+  "title": "Updated Title",
+  "content": "Updated content..."
+}
+
+> {%
+    client.test("Aspect should block non-owner", function() {
+        client.assert(response.status === 403, "Should return 403 Forbidden");
+        client.assert(response.body.message.includes("not the owner"), "Should mention ownership");
+    });
+%}
+
+### 6. Успешное изменение новости владельцем
+PUT http://localhost:8080/api/news/{{newsId}}
+Content-Type: application/json
+Authorization: Bearer {{ownerJwt}}
+
+{
+  "title": "Updated Title",
+  "content": "Updated content..."
+}
+
+> {%
+    client.test("Owner can update news", function() {
+        client.assert(response.status === 200, "Response status should be 200");
+        client.assert(response.body.title === "Updated Title", "Title should be updated");
+    });
+%}
+
+### 7. Добавление комментария (от второго пользователя)
+POST http://localhost:8080/api/news/{{newsId}}/comments
+Content-Type: application/json
+Authorization: Bearer {{anotherUserJwt}}
+
+{
+  "content": "Great article!"
+}
+
+> {%
+    client.test("Comment added", function() {
+        client.assert(response.status === 201, "Response status should be 201");
+        client.global.set("commentId", response.body.id);
+    });
+%}
+
+### 8. Попытка удаления комментария не-автором (аспект)
+DELETE http://localhost:8080/api/news/{{newsId}}/comments/{{commentId}}
+Authorization: Bearer {{ownerJwt}}
+
+> {%
+    client.test("Aspect should block comment deletion", function() {
+        client.assert(response.status === 403, "Should return 403 Forbidden");
+        client.assert(response.body.message.includes("not the owner"), "Should mention ownership");
+    });
+%}
+
+### 9. Получение новости с комментариями
+GET http://localhost:8080/api/news/{{newsId}}
+
+> {%
+    client.test("Get news with comments", function() {
+        client.assert(response.status === 200, "Response status should be 200");
+        client.assert(response.body.comments.length === 1, "Should have 1 comment");
+        client.assert(response.body.comments[0].content === "Great article!", "Comment content should match");
+    });
+%}
+
+### 10. Удаление комментария автором
+DELETE http://localhost:8080/api/news/{{newsId}}/comments/{{commentId}}
+Authorization: Bearer {{anotherUserJwt}}
+
+> {%
+    client.test("Author can delete comment", function() {
+        client.assert(response.status === 204, "Response status should be 204");
+    });
+%}

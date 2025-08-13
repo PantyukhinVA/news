@@ -1,0 +1,24 @@
+### Создать комментарий к новости
+POST http://localhost:8080/api/news/1/comments
+Content-Type: application/json
+X-User-Id: 2
+
+{
+  "content": "Great news! Thanks for sharing."
+}
+
+### Получить все комментарии для новости
+GET http://localhost:8080/api/news/1/comments
+
+### Обновить комментарий
+PUT http://localhost:8080/api/news/1/comments/1
+Content-Type: application/json
+X-User-Id: 2
+
+{
+  "content": "Updated comment text"
+}
+
+### Удалить комментарий
+DELETE http://localhost:8080/api/news/1/comments/1
+X-User-Id: 2

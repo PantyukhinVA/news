@@ -1,0 +1,24 @@
+### Попытка создать новость без автора
+POST http://localhost:8080/api/news
+Content-Type: application/json
+
+{
+  "title": "Should Fail",
+  "content": "This should return 401",
+  "category": {
+    "id": 1
+  }
+}
+
+### Попытка обновить чужую новость
+PUT http://localhost:8080/api/news/1
+Content-Type: application/json
+X-User-Id: 999
+
+{
+  "title": "Unauthorized Update Attempt",
+  "content": "This should fail"
+}
+
+### Получить несуществующую новость
+GET http://localhost:8080/api/news/9999
